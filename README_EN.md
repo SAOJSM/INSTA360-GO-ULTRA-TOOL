@@ -6,7 +6,7 @@ This project was created because the official Insta360 app is overly bloated, re
 
 It includes only the essentials: **live preview & remote capture**, **photo viewer & video streaming**, **fast file transfer**, and **delete media**.
 
-## Releases & Editions (v1.9.0)
+## Releases & Editions (v1.9.2)
 
 Both editions share the same codebase via Android `productFlavors` (`zh` / `en`) and use separate package names so they can be installed side by side:
 
@@ -76,7 +76,7 @@ Command IDs used:
 ### How Each Feature Works
 - **Zero Third-Party Bloat**: pure Kotlin + Jetpack Compose with a custom minimal protobuf codec, native `HttpURLConnection`, and native hardware `MediaCodec`.
 - **Live Preview (HEVC Hardware Decoding)**: parses H.265 Annex B NAL units from `01 00 00` packets, reassembles Access Units by `ptsMs` and `AUD (NAL 35)`, waits for VPS/SPS/PPS and a keyframe, and decodes directly to `SurfaceView`. Uses a 45 ms jitter buffer for smooth pacing, supports **Standard / High Quality** stream parameters (with automatic fallback), limits auto-recovery to 2 attempts to avoid restart loops, and pauses background thumbnail requests during preview to preserve bandwidth.
-- **Remote Capture & Mode Sync**: capture is completely decoupled from preview. Mode switching (`SetOptions`) and capture commands (`TakePicture` / `StartCapture` / `StopCapture`) go straight over TCP `6666` **without stopping the preview stream**. Uses the official `CameraCaptureState` enum to distinguish video recording from photo shooting (preventing false `REC` indicators during photos) and listens for notifications `8198`, `8200`, `8201`, `8202`, `8208`, `8211`, and `8212`.
+- **Remote Capture & Mode Sync**: mode switching (`SetOptions`) and start/stop recording go straight over TCP `6666`, **keeping live preview active during recording** for framing. **Taking a photo briefly pauses preview → captures → auto-resumes preview** to avoid channel conflicts. Uses the official `CameraCaptureState` enum to distinguish video recording from photo shooting (preventing false `REC` indicators during photos) and listens for notifications `8198`, `8200`, `8201`, `8202`, `8208`, `8211`, and `8212`.
 - **Gallery Thumbnails & Caching**: bounded concurrency (`Semaphore(2)`) with multi-source fallback (`GetMiniThumbnail` → `.lrv` proxy `GetMiniThumbnail` → HTTP `80` downsampled photo / `MediaMetadataRetriever` first-second video frame), plus both `LruCache` memory cache and disk cache (`cacheDir/thumbs/`).
 - **In-App Video Streaming**: a lightweight local loopback HTTP proxy (`127.0.0.1`) routes `VideoView` playback and `Range` seek requests through `WifiNetworkBinder` over the camera Wi-Fi (so playback still works with mobile data enabled). Prefers smaller `.lrv` proxy files and automatically falls back to the original `.mp4`.
 - **Fast Transfer & Delete**: streams downloads with a 256 KB buffer and saves atomically via `MediaStore` (`IS_PENDING`) to `Pictures/GoUltra` and `Movies/GoUltra` (no storage permission needed). Deleting a video via `CMD_DELETE_FILES (12)` also removes its matching `.lrv` proxy file.
