@@ -6,7 +6,7 @@
 
 只保留最核心的四大功能：**即時預覽與遠端拍攝**、**檢視相片／串流播放影片**、**高速檔案傳輸**、**刪除相片／影片**。
 
-## 版本資訊（v1.9.0）
+## 版本資訊（v1.9.2）
 
 中英文版透過 Android `productFlavors`（`zh` / `en`）共用同一套核心程式碼，包名不同，**可在同一支手機同時安裝**：
 
@@ -76,7 +76,7 @@
 ### 各功能實作方式
 - **零第三方肥大套件**：純 Kotlin + Jetpack Compose，搭配自寫的極簡 Protobuf 編解碼器、原生 `HttpURLConnection` 與原生硬體 `MediaCodec`。
 - **即時預覽（HEVC 硬體解碼）**：解析 `01 00 00` 影像封包內的 H.265 Annex B 資料流，依 `ptsMs` 與 `AUD (NAL 35)` 邊界重組 Access Unit，等待 VPS／SPS／PPS 與關鍵幀後交由硬體 `MediaCodec` 直出 `SurfaceView`；內建 45 ms 微型 Jitter Buffer 平滑出幀，支援「標準／高畫質」碼率切換（含自動 fallback），並限制最多自動重啟 2 次避免頻繁斷流重連。預覽期間會自動暫停背景縮圖請求以保護頻寬。
-- **遠端拍攝與模式同步**：預覽與拍攝完全解耦，切換拍照／錄影模式（`SetOptions`）與觸發拍照／錄影／停止錄影皆直接透過 TCP `6666` 控制通道送給相機，**不主動中斷預覽畫面**。依據原廠 `CameraCaptureState` 嚴格區分「錄影狀態」與「拍照狀態」（避免拍照時誤亮 `REC` 紅燈），並監聽 `8198`、`8200`、`8201`、`8202`、`8208`、`8211`、`8212` 通知同步狀態。
+- **遠端拍攝與模式同步**：切換拍照／錄影模式（`SetOptions`）與開始／停止錄影皆直接透過 TCP `6666` 控制通道送給相機，**錄影時保留即時預覽畫面**方便邊錄邊構圖；**拍照時會短暫暫停預覽 → 拍照 → 寫檔後自動恢復預覽**，避免拍照與預覽通道衝突。依據原廠 `CameraCaptureState` 嚴格區分「錄影狀態」與「拍照狀態」（避免拍照時誤亮 `REC` 紅燈），並監聽 `8198`、`8200`、`8201`、`8202`、`8208`、`8211`、`8212` 通知同步狀態。
 - **相簿與多來源縮圖快取**：限制縮圖併發數（`Semaphore(2)`），採用三層備援載入策略（`GetMiniThumbnail` → 影片 `.lrv` 的 `GetMiniThumbnail` → 相片 HTTP `80` 降採樣／影片 `MediaMetadataRetriever` 擷取第一秒畫面），並搭配 `LruCache` 記憶體快取與本機磁碟快取（`cacheDir/thumbs/`），再次開啟相簿可秒開。
 - **影片直接串流播放**：內建輕量級 `127.0.0.1` loopback HTTP 代理，讓原生 `VideoView` 的播放與 `Range` 拖曳請求強制透過 `WifiNetworkBinder` 走相機 Wi-Fi（避免開啟行動網路時播放失敗）；優先串流較小的 `.lrv` 代理檔，失敗時自動 fallback 至原始 `.mp4`。
 - **高速檔案傳輸與刪除**：以 256 KB 緩衝區串流下載，並透過 Android `MediaStore`（`IS_PENDING`）原子寫入系統相簿 `Pictures/GoUltra` 與 `Movies/GoUltra`（免儲存空間權限）。刪除檔案時透過 `CMD_DELETE_FILES (12)` 一併移除影片對應的 `.lrv` 代理檔。
