@@ -1,5 +1,7 @@
 # GO ULTRA TOOL (Android)
 
+[繁體中文](README.md) | **English**
+
 This project was created because the official Insta360 app is overly bloated, requests too many permissions, and transfers files slowly. **GO ULTRA TOOL** is a minimal, lightweight companion app for the **Insta360 GO Ultra**, built for users who care about **privacy** and **speed**.
 
 It includes only the essentials: **live preview & remote capture**, **photo viewer & video streaming**, **fast file transfer**, and **delete media**.
